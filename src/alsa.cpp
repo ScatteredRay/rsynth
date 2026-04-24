@@ -42,7 +42,22 @@ int main(int argc, const char** argv) {
             phaseSampleCount %= cycleSamples;
             float phase = phaseSampleCount / (float)cycleSamples;
 
-            buf[i] = (32676 / 1) * sin(2.0f * M_PI * phase);
+            static uint32_t waveType = 0;
+            switch(waveType) {
+            default:
+            case 0: // sin
+                buf[i] = (32676 / 1) * sin(2.0f * M_PI * phase);
+                break;
+            case 1: // sawtooth
+                buf[i] = (32676 / 1) * phase;
+                break;
+            case 2: // reverse sawtooth
+                buf[i] = (32676 / 1) * (1.0f - phase);
+                break;
+            case 3: // square
+                buf[i] = phase > 0.5 ? 32676 : 0;
+                break;
+            }
         }
         snd_pcm_writei(pcm, buf, bufLen);
     }
