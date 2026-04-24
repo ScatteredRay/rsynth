@@ -3,16 +3,18 @@
 #include <math.h>
 #include <stdint.h>
 
-const uint32_t bufLen = 44100/10;
+const uint32_t sampleRate = 44100;
+const uint32_t bufLen = sampleRate/10;
 
 int main(int argc, const char** argv) {
     snd_pcm_t* pcm;
     int err = snd_pcm_open(&pcm, "default", SND_PCM_STREAM_PLAYBACK, 0);
     if(err < 0)
         printf("snd_pcm_open failed: %s\n", snd_strerror(err));
-    assert(snd_pcm_set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 1, 44100, 1, 100000) >= 0);
+    assert(snd_pcm_set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 1, sampleRate, 1, 100000) >= 0);
 
-    uint64_t time = 0;
+    uint32_t phaseSampleCount = 0;
+
     int16_t buf[bufLen] = {};
     float freq = 440.0f;
 
@@ -35,10 +37,13 @@ int main(int argc, const char** argv) {
             }
         }
         for(uint32_t i = 0; i < bufLen; i++) {
-            // This is all sorts of not-good, precision errors abound.
-            buf[i] = (32676 / 1) * sin(2.0f * M_PI * freq * ((i + time) / 44100.0f));
+            uint32_t cycleSamples = sampleRate / std::max(freq, 1.0f);
+            phaseSampleCount += 1;
+            phaseSampleCount %= cycleSamples;
+            float phase = phaseSampleCount / (float)cycleSamples;
+
+            buf[i] = (32676 / 1) * sin(2.0f * M_PI * phase);
         }
-        time += bufLen;
         snd_pcm_writei(pcm, buf, bufLen);
     }
     return 0;
